@@ -1,81 +1,139 @@
 {
-  "confirmation_number": "BKG-10050",
+  "reason": "Book three travelers on WN1028, landing 18 November at 8:15 pm, and one traveler on WN1056, landing 19 November at 3:20 pm. This is the split where the group lands closest together, and they cannot all sit side by side.",
+  "handoff": null,
+  "picked_by": "nvidia/nemotron-3.5-super-vl:free",
+  "draft_note": "STORM WAIVER DEN NOV26 BKG-10050",
   "party_size": 4,
   "suggestion": {
-    "kind": "together",
-    "last_person_lands": "2026-11-18T20:15:00",
+    "kind": "split",
     "flights": [
       {
-        "flight": "WN1028",
-        "travelers": 4,
-        "departs": "2026-11-18T18:20:00",
-        "arrives": "2026-11-18T20:15:00",
-        "status": "scheduled",
-        "weather_risk": false,
-        "open_seats": 7,
-        "seating": "3 sit side by side and 1 sits apart. The one apart should be an adult.",
-        "fare_class_open": "Wanna Get Away",
         "fare": {
           "rule": "Section 3",
-          "fare_difference_due_usd": 0.0,
-          "refund_usd": 0.0,
-          "change_fee_usd": 0.0,
-          "booking_fare_carried_over_usd": 1056.8,
           "clauses": [
             "3.1",
             "3.2",
             "3.3",
             "3.4"
-          ]
-        }
+          ],
+          "refund_usd": 0.0,
+          "change_fee_usd": 0.0,
+          "fare_difference_due_usd": 0.0,
+          "booking_fare_carried_over_usd": 1056.8
+        },
+        "flight": "WN1028",
+        "status": "scheduled",
+        "arrives": "2026-11-18T20:15:00",
+        "departs": "2026-11-18T18:20:00",
+        "seating": "All 3 can sit side by side.",
+        "travelers": 3,
+        "open_seats": 7,
+        "weather_risk": false,
+        "fare_class_open": "Wanna Get Away",
+        "most_side_by_side": 3
+      },
+      {
+        "fare": {
+          "rule": "Section 3",
+          "clauses": [
+            "3.1",
+            "3.2",
+            "3.3",
+            "3.4"
+          ],
+          "refund_usd": 0.0,
+          "change_fee_usd": 0.0,
+          "fare_difference_due_usd": 0.0,
+          "booking_fare_carried_over_usd": 1056.8
+        },
+        "flight": "WN1056",
+        "status": "scheduled",
+        "arrives": "2026-11-19T15:20:00",
+        "departs": "2026-11-19T13:25:00",
+        "seating": "One seat.",
+        "travelers": 1,
+        "open_seats": 6,
+        "weather_risk": false,
+        "fare_class_open": "Wanna Get Away",
+        "most_side_by_side": 3
       }
-    ]
+    ],
+    "last_person_lands": "2026-11-19T15:20:00"
   },
-  "handoff": null,
-  "reason": "Book flight WN1028, departing 18 November at 6:20 pm and arriving 18 November at 8:15 pm. This is the soonest option that keeps your party together, but only three seats side by side are available, so the four of you cannot all sit side by side.",
-  "picked_by": "nvidia/nemotron-3.5-super-vl:free",
-  "valid_flights_found": 9,
-  "draft_note": "STORM WAIVER DEN NOV26 BKG-10050",
-  "agent_must_confirm": [
-    "The passenger accepts the flight",
-    "The fare is explained and any charge is agreed",
-    "The party agrees to the seating, because they cannot all sit side by side",
-    "How many children are in the party, and that each is with an adult",
-    "The note on the booking: Party of 4 must sit together.",
-    "The final booking and note are correct"
-  ],
   "alternatives": {
-    "soonest_on_one_flight": null,
+    "best_split": null,
     "all_side_by_side": {
       "kind": "together",
-      "last_person_lands": "2026-11-21T15:20:00",
       "flights": [
         {
-          "flight": "WN1136",
-          "travelers": 4,
-          "departs": "2026-11-21T13:25:00",
-          "arrives": "2026-11-21T15:20:00",
-          "status": "scheduled",
-          "weather_risk": false,
-          "open_seats": 4,
-          "seating": "All 4 can sit side by side.",
-          "fare_class_open": "Wanna Get Away Plus",
           "fare": {
             "rule": "Section 3",
-            "fare_difference_due_usd": 0.0,
-            "refund_usd": 0.0,
-            "change_fee_usd": 0.0,
-            "booking_fare_carried_over_usd": 1056.8,
             "clauses": [
               "3.1",
               "3.2",
               "3.3",
               "3.4"
-            ]
-          }
+            ],
+            "refund_usd": 0.0,
+            "change_fee_usd": 0.0,
+            "fare_difference_due_usd": 0.0,
+            "booking_fare_carried_over_usd": 1056.8
+          },
+          "flight": "WN1136",
+          "status": "scheduled",
+          "arrives": "2026-11-21T15:20:00",
+          "departs": "2026-11-21T13:25:00",
+          "seating": "All 4 can sit side by side.",
+          "travelers": 4,
+          "open_seats": 4,
+          "weather_risk": false,
+          "fare_class_open": "Wanna Get Away Plus",
+          "most_side_by_side": 4
         }
-      ]
+      ],
+      "last_person_lands": "2026-11-21T15:20:00"
     },
-    "best_split": null
-  }
+    "soonest_on_one_flight": {
+      "kind": "together",
+      "flights": [
+        {
+          "fare": {
+            "rule": "Section 3",
+            "clauses": [
+              "3.1",
+              "3.2",
+              "3.3",
+              "3.4"
+            ],
+            "refund_usd": 0.0,
+            "change_fee_usd": 0.0,
+            "fare_difference_due_usd": 0.0,
+            "booking_fare_carried_over_usd": 1056.8
+          },
+          "flight": "WN1028",
+          "status": "scheduled",
+          "arrives": "2026-11-18T20:15:00",
+          "departs": "2026-11-18T18:20:00",
+          "seating": "3 sit side by side and 1 sits apart. The one apart should be an adult.",
+          "travelers": 4,
+          "open_seats": 7,
+          "weather_risk": false,
+          "fare_class_open": "Wanna Get Away",
+          "most_side_by_side": 3
+        }
+      ],
+      "last_person_lands": "2026-11-18T20:15:00"
+    }
+  },
+  "suggestion_status": "split_party_confirm",
+  "agent_must_confirm": [
+    "The passenger accepts the flight",
+    "The fare is explained and any charge is agreed",
+    "The party agrees to stay together or split, and to who flies on which flight",
+    "How many children are in the party, and that each is with an adult",
+    "The note on the booking: Party of 4 must sit together.",
+    "The final booking and note are correct"
+  ],
+  "confirmation_number": "BKG-10050",
+  "valid_flights_found": 9
 }

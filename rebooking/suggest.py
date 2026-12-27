@@ -5,7 +5,8 @@ from datetime import date
 
 from . import ai
 from .rules import (
-    Booking, Flight, Option, draft_note, fare_treatment, find_options, request_limit, valid_flights,
+    Booking, Flight, Option, draft_note, fare_treatment, find_options, request_limit,
+    three_together_splits, valid_flights,
 )
 
 
@@ -39,6 +40,7 @@ def show(booking: Booking, option: Option) -> dict:
                 "status": f.flight_status,
                 "weather_risk": f.weather_risk,
                 "open_seats": f.open_seats,
+                "most_side_by_side": f.adjacent_seats,
                 "seating": seating(f, n),
                 "fare_class_open": f.fare_class_open,
                 "fare": fare_treatment(booking, f, n),
@@ -62,10 +64,11 @@ def handoff(booking: Booking, asked_for: str, limit: str) -> dict:
 
 def to_confirm(booking: Booking, chosen: Option, split: Option | None) -> list[str]:
     items = ["The passenger accepts the flight", "The fare is explained and any charge is agreed"]
-    if split:
+    if split or chosen.kind == "split":
         items.append("The party agrees to stay together or split, and to who flies on which flight")
     if booking.party_size > 1 and not chosen.side_by_side:
-        items.append("The party agrees to the seating, because they cannot all sit side by side")
+        if chosen.kind == "together":
+            items.append("The party agrees to the seating, because they cannot all sit side by side")
         if booking.children is None:
             items.append("How many children are in the party, and that each is with an adult")
     if booking.onward_flight:
@@ -74,6 +77,11 @@ def to_confirm(booking: Booking, chosen: Option, split: Option | None) -> list[s
         items.append(f"The note on the booking: {booking.agent_note}")
     items.append("The final booking and note are correct")
     return items
+
+
+def choices(booking: Booking, flights: list[Flight]) -> list[Option]:
+    """The options the model may pick from."""
+    return three_together_splits(booking, flights) or find_options(booking, flights)
 
 
 def suggest(
@@ -95,6 +103,7 @@ def suggest(
     result = {
         "confirmation_number": booking.confirmation_number,
         "party_size": booking.party_size,
+        "suggestion_status": "no_option_found",
         "suggestion": None,
         "handoff": None,
     }
@@ -110,13 +119,14 @@ def suggest(
         result["handoff"] = result["handoff"] or handoff(booking, asked_for, "No flight works.")
         return result
 
-    picked = ai.pick(booking, options, ask)
+    picked = ai.pick(booking, choices(booking, flights), ask)
     chosen = picked["option"]
     together = next((o for o in options if o.kind == "together"), None)
     beside = next((o for o in options if o.side_by_side), None)
     split = next((o for o in options if o.kind == "split"), None)
 
     result.update(
+        suggestion_status="split_party_confirm" if chosen.kind == "split" else "ready_to_confirm",
         suggestion=show(booking, chosen),
         reason=picked["reason"],
         picked_by=picked["picked_by"],

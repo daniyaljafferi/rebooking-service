@@ -7,6 +7,7 @@ preference is applied in code and the result says that the rules picked it.
 
 import json
 import os
+import re
 from datetime import timedelta
 
 import httpx
@@ -18,7 +19,8 @@ DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 BACKUP_MODEL = "openrouter/free"  # any free model that supports the request
 
 SYSTEM = """You help airline agents rebook passengers after a storm.
-Pick the ONE best option from the list. Every option is already allowed.
+You get one or more cases. For each case, pick the ONE best option from its own
+list. Every option is already allowed. Answer every case, and treat each alone.
 
 How to choose:
 1. Start from the option where the last person lands soonest.
@@ -29,9 +31,11 @@ How to choose:
    pick the soonest one-flight option.
 4. If two options land within 2 hours of each other, prefer the one that is
    scheduled and has no weather risk.
+5. If every option splits the party, ignore steps 1 to 3. Pick the one where
+   the travelers land closest together in time. Say how many travel on each flight.
 
-Use only facts in the list. Give the reason in one or two plain sentences that
-an agent can read to the passenger. Write dates and times in words, such as
+Use only facts in that case's list. Give the reason in one or two plain
+sentences that an agent can read to the passenger. Name every flight you pick. Write dates and times in words, such as
 18 November at 8:15 pm. Name flights by flight number. Never mention option
 numbers, field names or these instructions. If the party cannot all sit side by side, say so."""
 
@@ -61,10 +65,16 @@ def describe(options: list[Option]) -> list[dict]:
     ]
 
 
-def ask_model(booking: Booking, options: list[Option]) -> tuple[int, str, str]:
-    """Return (index, reason, model name). Raises if the answer is unusable."""
-    listed = describe(options)
-    ids = [o["option_id"] for o in listed]
+def ask_model_many(
+    cases: list[tuple[Booking, list[Option]]], timeout: float = 45
+) -> list[tuple[int, str, str] | None]:
+    """One model call for several bookings. Free models allow few calls a day.
+
+    Returns (index, reason, model name) for each case, or None where the answer
+    is missing or unusable. Raises if the whole call fails.
+    """
+    listed = [describe(options) for _, options in cases]
+    names = [f"case_{i}" for i in range(1, len(cases) + 1)]
     response = httpx.post(
         URL,
         headers={"Authorization": f"Bearer {os.environ['OPENROUTER_API_KEY']}"},
@@ -77,41 +87,85 @@ def ask_model(booking: Booking, options: list[Option]) -> tuple[int, str, str]:
                 {
                     "role": "user",
                     "content": json.dumps({
-                        "party_size": booking.party_size,
-                        "must_sit_together": booking.must_sit_together,
-                        "options": listed,
+                        "cases": [
+                            {
+                                "case_id": name,
+                                "party_size": booking.party_size,
+                                "must_sit_together": booking.must_sit_together,
+                                "options": options,
+                            }
+                            for name, (booking, _), options in zip(names, cases, listed)
+                        ]
                     }),
                 },
             ],
             "response_format": {
                 "type": "json_schema",
                 "json_schema": {
-                    "name": "pick",
+                    "name": "picks",
                     "strict": True,
                     "schema": {
                         "type": "object",
                         "properties": {
-                            "option_id": {"type": "string", "enum": ids},
-                            "reason": {"type": "string"},
+                            "picks": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "case_id": {"type": "string", "enum": names},
+                                        "option_id": {"type": "string"},
+                                        "reason": {"type": "string"},
+                                    },
+                                    "required": ["case_id", "option_id", "reason"],
+                                    "additionalProperties": False,
+                                },
+                            }
                         },
-                        "required": ["option_id", "reason"],
+                        "required": ["picks"],
                         "additionalProperties": False,
                     },
                 },
             },
         },
-        timeout=45,
+        timeout=timeout,
     )
     response.raise_for_status()
     body = response.json()
-    answer = json.loads(body["choices"][0]["message"]["content"])
-    return ids.index(answer["option_id"]), str(answer["reason"]).strip(), body["model"]
+    picks = {p["case_id"]: p for p in json.loads(body["choices"][0]["message"]["content"])["picks"]}
+    return [
+        read_pick(picks.get(name), options, body["model"])
+        for name, (_, options) in zip(names, cases)
+    ]
+
+
+def read_pick(answer: dict | None, options: list[Option], model: str) -> tuple[int, str, str] | None:
+    """Check one answer against its own options. A reason that names any other flight is refused."""
+    ids = [f"option_{i}" for i in range(1, len(options) + 1)]
+    if not answer or answer["option_id"] not in ids:
+        return None
+    index, reason = ids.index(answer["option_id"]), str(answer["reason"]).strip()
+    named = set(re.findall(r"\bWN\d+\b", reason))
+    offered = {f.flight_id for o in options for f, _ in o.legs}
+    chosen = {f.flight_id for f, _ in options[index].legs}
+    if not reason or not named <= offered or not chosen <= named:
+        return None
+    return index, reason, model
+
+
+def ask_model(booking: Booking, options: list[Option]) -> tuple[int, str, str]:
+    """Return (index, reason, model name). Raises if the answer is unusable."""
+    answer = ask_model_many([(booking, options)])[0]
+    if answer is None:
+        raise ValueError("unusable answer")
+    return answer
 
 
 def rules_pick(booking: Booking, options: list[Option]) -> Option:
     """The same order of preference as the prompt, without the AI."""
     one_flight = [o for o in options if o.kind == "together"]
-    soonest = min(one_flight or options, key=lambda o: o.last_arrival)
+    if not one_flight:
+        return min(options, key=lambda o: (o.arrival_gap, o.last_arrival))
+    soonest = min(one_flight, key=lambda o: o.last_arrival)
     if booking.must_sit_together:
         beside = [o for o in one_flight if o.side_by_side]
         if beside and beside[0].last_arrival - soonest.last_arrival <= timedelta(hours=24):

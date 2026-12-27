@@ -5,7 +5,7 @@ Clause numbers refer to the Storm Travel Waiver Fare Rules Bulletin.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 WINDOW_START = date(2026, 11, 18)
 WINDOW_END = date(2026, 11, 23)
@@ -146,6 +146,30 @@ def find_options(
         if split:
             options.append(split)
     return options
+
+
+def three_together_splits(booking: Booking, flights: list[Flight], limit: int = 5) -> list[Option]:
+    """Three side by side on the best flight, and the fourth on another valid flight.
+
+    Applies to a party of four whose best available flight has a largest block of
+    exactly three seats. Best available means the soonest valid flight with at
+    least three open seats, unless all four can sit side by side on a flight that
+    lands within 24 hours of it. An empty list means the rule doesn't apply.
+    [Acceptance criteria]
+    """
+    if booking.party_size != 4 or not split_allowed((3, 1), 4, booking.children):
+        return []
+    valid = [f for f in valid_flights(booking, flights) if lands_in_time(booking, f)]
+    best = next((f for f in valid if f.open_seats >= 3), None)
+    if best is None or best.adjacent_seats != 3:
+        return []
+    if any(
+        f.adjacent_seats >= 4 and f.arrival_datetime - best.arrival_datetime <= timedelta(hours=24)
+        for f in valid
+    ):
+        return []
+    splits = [Option(((best, 3), (f, 1))) for f in valid if f != best]
+    return sorted(splits, key=lambda o: (o.arrival_gap, o.last_arrival))[:limit]
 
 
 def fare_treatment(booking: Booking, flight: Flight, travelers: int) -> dict:

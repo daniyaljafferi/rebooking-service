@@ -85,6 +85,13 @@ Use these steps when the earliest valid flight has fewer than four open seats, f
 4. **Show** the best option together beside the best split, with every arrival time. The family chooses and the agent confirms. [Ours, Q4]
 5. **Recheck** status, departure time and open seats just before booking. If a flight no longer passes, stop and search again. [Ours]
 
+**When only three seats are side by side (added for the agent page).** This comes from the handoff acceptance criteria and goes before the steps above. [Criteria]
+
+- It applies to a party of four whose best available flight has a largest block of exactly three seats side by side (`open_seats_adjacent_max` = 3), even if a fourth seat is open elsewhere on that flight. It applies even when the booking says the party must sit together, and the agent sees that note.
+- Three travelers, including the lead passenger, go on that flight. The fourth, an adult, goes on another valid flight. The status is `split_party_confirm`.
+- Best available means the soonest valid flight with at least three open seats. If all four can sit side by side on a flight landing within 24 hours of it, they take that flight instead. [Ours]
+- The agent still sees the soonest flight for all four and the first where all four sit side by side.
+
 **Rules for every split**
 
 - Every child flies with an adult from the party. Drop any split that breaks this. [Ours]
@@ -146,6 +153,7 @@ If the family picks the split, the agent confirms who flies where, the assistant
 | 15 | Any required confirmation is missing | Booking is blocked |
 | 16 | A seat is gone at the recheck | Booking is blocked and the search runs again |
 | 17 | A handoff is drafted | Nothing is sent until the agent sends it |
+| 18 | Party of four, best flight has three seats side by side | Three go on that flight and one on another valid flight, as `split_party_confirm` |
 
 **Success measure:** the five steps average 7 minutes or less, on completed calls where every step is timed. This is the same basis as the 14.4 baseline. [Readout]
 

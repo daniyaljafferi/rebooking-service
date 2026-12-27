@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Storm rebooking desk</title>
+<style>
+  :root {
+    --ink: #16202e; --soft: #566275; --line: #d9dfe7; --ground: #f3f5f8; --card: #fff;
+    --blue: #1f4fa3; --blue-soft: #e9f0fb; --green: #1c6b45; --green-soft: #e4f3ea;
+    --amber: #8a4b00; --amber-soft: #fdf0dc; --red: #a32626; --red-soft: #fbe9e9;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--ground); color: var(--ink); font: 14px/1.45 system-ui, "Segoe UI", sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  header { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: baseline; padding: 14px 20px; background: var(--card); border-bottom: 1px solid var(--line); }
+  h1 { font-size: 18px; margin: 0; }
+  h2 { font-size: 17px; margin: 0; }
+  h3 { font-size: 13px; margin: 18px 0 6px; color: var(--soft); font-weight: 600; }
+  p { margin: 6px 0; }
+  .soft { color: var(--soft); }
+  .tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 20px; }
+  .tools input { width: 240px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  .tools button { padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  .tools button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 440px; gap: 16px; padding: 0 20px 20px; align-items: start; }
+  .list, .panel { background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+  .list { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--soft); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  td { padding: 9px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #f8fafc; }
+  tbody tr.open { background: var(--blue-soft); }
+  .id { border: 0; padding: 0; background: none; font-weight: 600; color: var(--blue); }
+  .nowrap { white-space: nowrap; }
+  .leg + .leg { margin-top: 5px; }
+  .status { display: inline-block; padding: 2px 7px; border-radius: 4px; font: 12px/1.5 ui-monospace, Menlo, Consolas, monospace; white-space: nowrap; }
+  .ready_to_confirm { background: var(--green-soft); color: var(--green); }
+  .split_party_confirm { background: var(--amber-soft); color: var(--amber); }
+  .no_option_found, .stale { background: var(--red-soft); color: var(--red); }
+  .confirm { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--blue); color: #fff; font-weight: 600; white-space: nowrap; }
+  .confirm:hover { background: #173e82; }
+  .confirm:disabled { background: #e6eaf0; color: #6d7889; cursor: not-allowed; }
+  .plain { padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+  aside { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; display: grid; gap: 12px; }
+  .panel { padding: 16px; }
+  .top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+  .flight { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; margin-bottom: 8px; }
+  .flight strong { font-size: 15px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; margin: 6px 0 0; }
+  dt { color: var(--soft); }
+  dd { margin: 0; }
+  .callout { padding: 8px 12px; border-radius: 6px; margin: 10px 0; }
+  .callout.warn { background: var(--amber-soft); color: var(--amber); }
+  .callout.bad { background: var(--red-soft); color: var(--red); }
+  .callout.good { background: var(--green-soft); color: var(--green); }
+  ul { margin: 4px 0; padding-left: 18px; }
+  .big { position: sticky; bottom: 0; box-shadow: 0 0 0 12px var(--card); width: 100%; padding: 11px; font-size: 15px; margin-top: 10px; }
+  .clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .done { display: flex; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  @media (max-width: 1050px) { main { grid-template-columns: minmax(0, 1fr); } aside { position: static; max-height: none; grid-row: 1; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Storm rebooking desk</h1>
+  <span id="count" class="soft" role="status">Loading the waiting list…</span>
+  <span id="asof" class="soft"></span>
+</header>
+<div class="tools">
+  <input id="search" type="search" placeholder="Booking or passenger" aria-label="Find a booking or passenger">
+  <span id="filters" style="display:contents"></span>
+</div>
+<main>
+  <div class="list">
+    <table>
+      <thead><tr>
+        <th>Booking</th><th>Party</th><th>Route</th><th>Can leave from</th><th>Suggested rebooking</th><th>Status</th><th></th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <p id="empty" class="soft" style="padding:12px" hidden></p>
+  </div>
+  <aside>
+    <section class="panel" id="detail" aria-live="polite"></section>
+    <section class="panel" id="confirmed"></section>
+  </aside>
+</main>
+<script>
+const STATUSES = ["ready_to_confirm", "split_party_confirm", "no_option_found"];
+const WAIT_MS = 120000; // the model gets two tries of 45 seconds, so a longer wait means something broke
+const $ = id => document.getElementById(id);
+const state = { bookings: [], confirmed: [], open: null, filter: null, search: "", busy: {}, errors: {}, justConfirmed: null };
+
+// The clock for a booking starts when it is first opened, and survives a page reload.
+const clocks = JSON.parse(sessionStorage.getItem("clocks") || "{}");
+const saveClocks = () => sessionStorage.setItem("clocks", JSON.stringify(clocks));
+
+// Everything from the data goes in as text, never as HTML.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "onclick") node.addEventListener("click", v);
+    else if (k in node && k !== "list") node[k] = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...children.flat(Infinity).filter(c => c !== null && c !== undefined && c !== false));
+  return node;
+}
+
+// Times are local airport times, so they are read as written and never shifted.
+function when(iso) {
+  const d = new Date(iso.slice(0, 16) + ":00Z");
+  const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
+  return day + ", " + d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "UTC" });
+}
+const minutes = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+const people = n => n === 1 ? "1 traveler" : `${n} travelers`;
+
+async function call(method, url, body) {
+  let response;
+  try {
+    response = await fetch(url, {
+      method, body: body && JSON.stringify(body), signal: AbortSignal.timeout(WAIT_MS),
+      headers: body ? { "Content-Type": "application/json" } : {},
+    });
+  } catch {
+    throw new Error("The rebooking service didn't answer.");
+  }
+  if (response.ok) return response.status === 204 ? null : response.json();
+  const detail = (await response.json().catch(() => ({}))).detail;
+  throw new Error(typeof detail === "string" ? detail : "The rebooking service had a problem.");
+}
+
+async function load() {
+  try {
+    const [list, confirmed] = await Promise.all([call("GET", "/bookings"), call("GET", "/confirmations")]);
+    state.bookings = list.bookings;
+    state.confirmed = confirmed;
+    state.loadError = null;
+    $("asof").textContent = `Working date ${when(list.request_date + "T00:00").split(",").slice(0, 2).join(",").replace(/, 12:00 AM$/, "")}`;
+  } catch (e) {
+    state.loadError = e.message;
+  }
+  draw();
+}
+
+const find = id => state.bookings.find(b => b.booking_id === id);
+
+function open(id) {
+  state.open = id;
+  state.justConfirmed = null;
+  const b = find(id);
+  if (!clocks[id]) { clocks[id] = Date.now(); saveClocks(); }
+  draw();
+  if (b.problems.length && !state.busy[id]) refresh(id);
+}
+
+async function refresh(id) {
+  state.busy[id] = "Looking for a new flight. This can take up to 90 seconds.";
+  delete state.errors[id];
+  draw();
+  try {
+    const row = await call("POST", `/bookings/${encodeURIComponent(id)}/suggestion`);
+    state.bookings = state.bookings.map(b => b.booking_id === id ? row : b);
+  } catch (e) {
+    state.errors[id] = e.message + " No new suggestion was made.";
+  }
+  delete state.busy[id];
+  draw();
+}
+
+async function confirm(id) {
+  if (state.busy[id]) return;
+  const b = find(id);
+  const seconds = clocks[id] ? Math.round((Date.now() - clocks[id]) / 100) / 10 : null;
+  state.busy[id] = "Checking the seats and saving…";
+  delete state.errors[id];
+  draw();
+  try {
+    await call("POST", `/bookings/${encodeURIComponent(id)}/confirm`, { suggested_at: b.suggested_at, seconds_open: seconds });
+    delete clocks[id]; saveClocks();
+    delete state.busy[id];
+    state.justConfirmed = b;
+    state.open = null;
+    await load();
+  } catch (e) {
+    delete state.busy[id];
+    await load();
+    // Shown after the reload, so the booking is still in the list with the reason beside it.
+    if (find(id)) { state.errors[id] = "Not confirmed. " + e.message; state.open = id; }
+    else state.loadError = e.message;
+    draw();
+  }
+}
+
+async function putBack(id) {
+  try {
+    await call("DELETE", `/confirmations/${encodeURIComponent(id)}`);
+    if (state.justConfirmed?.booking_id === id) state.justConfirmed = null;
+    await load();
+  } catch (e) { state.loadError = e.message; draw(); }
+}
+
+const status = s => el("span", { className: "status " + s }, s);
+const legs = b => b.result?.suggestion?.flights || [];
+
+function confirmButton(b, big) {
+  const stopped = !legs(b).length || b.problems.length || state.busy[b.booking_id];
+  return el("button", {
+    className: "confirm" + (big ? " big" : ""), disabled: Boolean(stopped), type: "button",
+    title: !legs(b).length ? "No flight met the rules" : b.problems.length ? "Needs a new suggestion" : "",
+    "aria-label": `Confirm ${b.booking_id}`,
+    onclick: e => { e.stopPropagation(); confirm(b.booking_id); },
+  }, "Confirm");
+}
+
+function drawRow(b) {
+  const stale = b.problems.length > 0;
+  return el("tr", { className: b.booking_id === state.open ? "open" : "", onclick: () => open(b.booking_id) },
+    el("td", {}, el("button", { className: "id nowrap", type: "button" }, b.booking_id), el("div", { className: "nowrap" }, b.lead_passenger_name)),
+    el("td", {}, String(b.party_size)),
+    el("td", { className: "nowrap" }, `${b.origin_airport} to ${b.destination_airport}`),
+    el("td", { className: "nowrap" }, when(b.earliest_acceptable_departure)),
+    el("td", {}, legs(b).length
+      ? [legs(b).map(f => el("div", { className: "leg" },
+          el("strong", {}, f.flight), legs(b).length > 1 ? ` for ${f.travelers}` : "", `, ${when(f.departs)}`,
+          el("div", { className: "soft" }, `${f.open_seats} open, ${f.most_side_by_side} side by side`))),
+         el("div", { className: "soft" }, b.waiver_eligible ? "Waiver: yes" : "Waiver: no")]
+      : stale ? "Not ready" : "No flight met the rules"),
+    el("td", {}, stale ? el("span", { className: "status stale" }, "needs new suggestion") : status(b.suggestion_status)),
+    el("td", {}, confirmButton(b)));
+}
+
+function drawFlight(b, f, i) {
+  const split = legs(b).length > 1;
+  const who = !split ? (b.party_size === 1 ? b.lead_passenger_name : `All ${b.party_size} travelers`)
+    : i === 0 ? `${people(f.travelers)}, including ${b.lead_passenger_name}`
+    : f.travelers === 1 ? "The other traveler, who must be an adult" : `The other ${f.travelers} travelers`;
+  const due = f.fare.fare_difference_due_usd;
+  return el("div", { className: "flight" },
+    el("strong", {}, f.flight), ` ${who}`,
+    el("dl", {},
+      el("dt", {}, "Leaves"), el("dd", {}, when(f.departs)),
+      el("dt", {}, "Lands"), el("dd", {}, when(f.arrives)),
+      el("dt", {}, "Flight status"), el("dd", {}, f.status + (f.weather_risk ? ", weather risk" : "")),
+      el("dt", {}, "Open seats"), el("dd", {}, String(f.open_seats)),
+      el("dt", {}, "Most side by side"), el("dd", {}, String(f.most_side_by_side)),
+      el("dt", {}, "Seating"), el("dd", {}, f.seating),
+      el("dt", {}, "Fare difference"), el("dd", {}, b.waiver_eligible ? "None" : due ? `$${due.toFixed(2)} to collect` : "Nothing to collect")),
+    f.confirmed_here > 0 && el("div", { className: "callout warn" },
+      `${f.confirmed_here} of these open seats already went to bookings confirmed here. Check the seat map before promising seats together.`));
+}
+
+function drawAlternatives(b) {
+  const names = { soonest_on_one_flight: "Soonest on one flight", all_side_by_side: "Everyone side by side", best_split: "Best split" };
+  const found = Object.entries(b.result.alternatives || {}).filter(([, o]) => o);
+  if (!found.length) return null;
+  return [el("h3", {}, "If they say no"), el("ul", {}, found.map(([k, o]) => el("li", {}, `${names[k]}: `,
+    o.flights.map(f => `${f.flight} for ${f.travelers}, ${when(f.departs)}`).join(" and "),
+    k === "soonest_on_one_flight" ? `. ${o.flights[0].seating}` : "")))];
+}
+
+function drawDetail() {
+  const box = $("detail");
+  const b = find(state.open);
+  if (state.justConfirmed) {
+    const c = state.justConfirmed;
+    return box.replaceChildren(
+      el("div", { className: "top" }, el("h2", {}, `${c.booking_id} confirmed`), status(c.suggestion_status)),
+      el("p", {}, `${c.lead_passenger_name}, party of ${c.party_size}, ${c.origin_airport} to ${c.destination_airport}`),
+      el("div", { className: "callout good" }, "Your decision is saved. Now book it in Southwest's own system."),
+      ...legs(c).map((f, i) => drawFlight(c, f, i)),
+      c.result.draft_note ? el("p", {}, "Booking note: ", el("strong", {}, c.result.draft_note)) : "");
+  }
+  if (!b) return box.replaceChildren(el("p", { className: "soft" }, "Open a booking to see its seats, times, waiver and reason."));
+
+  const busy = state.busy[b.booking_id], error = state.errors[b.booking_id];
+  const extras = [
+    b.agent_note && `Note: ${b.agent_note}`,
+    b.onward_connection_flight_no && `Onward connection: ${b.onward_connection_flight_no}`,
+    b.travels_with_infant && "Travels with an infant",
+    b.needs_wheelchair_assist && "Needs wheelchair assistance",
+  ].filter(Boolean);
+  const parts = [
+    el("div", { className: "top" },
+      el("div", {}, el("h2", {}, b.booking_id), el("div", {}, `${b.lead_passenger_name}, party of ${b.party_size}`)),
+      el("div", { style: "text-align:right" }, !b.problems.length && status(b.suggestion_status),
+        el("div", { className: "clock soft", id: "clock" }))),
+    el("p", {}, `${b.origin_airport} to ${b.destination_airport}, can leave from ${when(b.earliest_acceptable_departure)}. `,
+      el("span", { className: "soft" }, `${b.cancelled_flight_no} was cancelled.`)),
+    extras.length > 0 && el("div", { className: "callout warn" }, extras.map(x => el("div", {}, x))),
+    error && el("div", { className: "callout bad", role: "alert" }, error),
+    busy && el("div", { className: "callout warn" }, busy),
+  ];
+
+  if (b.problems.length) {
+    parts.push(!busy && el("div", { className: "callout bad" }, el("div", {}, "This suggestion can't be used any more."), b.problems.map(p => el("div", {}, p))),
+      !busy && el("button", { className: "plain", type: "button", onclick: () => refresh(b.booking_id) }, "Find a new flight"));
+  } else if (!legs(b).length) {
+    const h = b.result.handoff;
+    parts.push(
+      el("div", { className: "callout bad" }, el("strong", {}, "No flight met the rules for this booking."), el("div", {}, b.result.limit || "Every flight on this route was too early, cancelled, outside 18 to 23 November or short of seats.")),
+      el("p", {}, `waiver_eligible: ${b.waiver_eligible}`),
+      h && [el("h3", {}, `Handoff to ${h.to} (${h.status})`),
+        el("p", {}, `${h.confirmation_number}, party of ${h.party_size}. Asked for ${h.asked_for}. ${h.limit}`),
+        el("p", {}, `Tell the passenger: ${h.tell_passenger}`)],
+      !busy && el("button", { className: "plain", type: "button", onclick: () => refresh(b.booking_id) }, "Search again"));
+  } else {
+    parts.push(
+      el("h3", {}, "Suggested rebooking"), legs(b).map((f, i) => drawFlight(b, f, i)),
+      el("p", {}, el("strong", {}, `waiver_eligible: ${b.waiver_eligible}. `), b.waiver_eligible
+        ? "Storm waiver applies: no fare difference and no change fee."
+        : `Storm waiver doesn't apply. Original ${b.fare_class} fare rules apply.`),
+      el("h3", {}, "Why this one"), el("p", {}, b.result.reason),
+      el("p", { className: "soft" }, b.result.picked_by === "rules" ? "Picked by the written rules, not the AI" : `Picked by ${b.result.picked_by}`),
+      drawAlternatives(b),
+      el("h3", {}, "Clicking Confirm records that"), el("ul", {}, b.result.agent_must_confirm.map(x => el("li", {}, x))),
+      confirmButton(b, true));
+  }
+  box.replaceChildren(...parts.flat(Infinity).filter(Boolean));
+  tick();
+}
+
+function drawConfirmed() {
+  const timed = state.confirmed.filter(c => c.seconds_open !== null).map(c => Number(c.seconds_open));
+  const average = timed.reduce((a, s) => a + s, 0) / timed.length;
+  $("confirmed").replaceChildren(
+    el("h2", {}, `Confirmed (${state.confirmed.length})`),
+    timed.length ? el("p", { className: "soft" }, `Open to Confirm: average ${minutes(average)}, longest ${minutes(Math.max(...timed))}, over ${timed.length} timed`) : "",
+    ...state.confirmed.map(c => el("div", { className: "done" },
+      el("div", {}, el("strong", {}, c.booking_id), ` ${c.lead_passenger_name} `, status(c.suggestion_status),
+        el("div", {}, c.flights.map(f => `${f.flight} for ${f.travelers}, ${when(f.departs)}`).join(" and ")),
+        el("div", { className: "soft" }, c.seconds_open === null ? "Not timed" : `Open for ${minutes(c.seconds_open)}`)),
+      el("div", {}, el("button", { className: "plain nowrap", type: "button", "aria-label": `Put ${c.booking_id} back`, onclick: () => putBack(c.booking_id) }, "Put back")))));
+}
+
+function draw() {
+  const text = state.search.toLowerCase();
+  const shown = state.bookings.filter(b =>
+    (!state.filter || (!b.problems.length && b.suggestion_status === state.filter)) &&
+    (b.booking_id + " " + b.lead_passenger_name).toLowerCase().includes(text));
+  $("count").textContent = state.loadError || `${state.bookings.length} waiting`;
+  $("count").style.color = state.loadError ? "var(--red)" : "";
+  $("filters").replaceChildren(...[null, ...STATUSES].map(s => el("button", {
+    type: "button", "aria-pressed": String(state.filter === s), onclick: () => { state.filter = s; draw(); },
+  }, s ? `${s} (${state.bookings.filter(b => !b.problems.length && b.suggestion_status === s).length})` : "All")));
+  $("rows").replaceChildren(...shown.map(drawRow));
+  $("empty").hidden = shown.length > 0;
+  $("empty").textContent = state.loadError ? "The list couldn't be loaded. Check that the service is running, then reload."
+    : state.bookings.length ? "No waiting booking matches." : "Nobody is waiting.";
+  drawDetail();
+  drawConfirmed();
+}
+
+function tick() {
+  const clock = $("clock");
+  if (clock && clocks[state.open]) clock.textContent = `Open for ${minutes((Date.now() - clocks[state.open]) / 1000)}`;
+}
+
+$("search").addEventListener("input", e => { state.search = e.target.value; draw(); });
+setInterval(tick, 1000);
+load();
+</script>
+</body>
+</html>
