@@ -2,6 +2,7 @@
 
 1. [The prompt the service was built from](#main-prompt)
 2. [A refined version for next time](#refined-version), not run yet
+3. [The prompt the agent page was built from](#agent-page-prompt)
 
 ## Main prompt
 
@@ -74,4 +75,34 @@ When you're done, hand back the service code, a list of every file you created w
 - handoff: a draft for Revenue Management, or null if it isn't needed
 
 If no flight works, return only confirmation_number, party_size, suggestion as null, and the handoff. If the request breaks a waiver limit, also add limit, which names the rule. Finish by telling me what you couldn't test or verify.
+```
+
+## Agent page prompt
+
+The page was built and checked in Claude Code against this prompt, [SPEC.md](SPEC.md) and the handoff acceptance criteria from Nadia Ferris and Rosalind Mkhize.
+
+```
+Build the agent rebooking page on top of the rebooking service in this repo. Follow the handoff acceptance criteria and SPEC.md. Before you build, tell me where they disagree or what you're unsure about.
+
+1. Add a service endpoint that reads every waiting booking from Supabase, newest cancellation_time first. Leave out bookings already confirmed.
+2. Get each suggestion from the service's OpenRouter model call, never from text written into the page. Save each result in Supabase with the model's name and the time, so the page opens quickly and doesn't ask the model again each time. The free model allows 50 requests a day and there are 140 bookings, so send several bookings in one request.
+3. Show one list. Each row has booking_id, lead_passenger_name, party_size, origin_airport, destination_airport, earliest_acceptable_departure, exactly one suggested rebooking, its suggestion_status and a Confirm button.
+4. Use only these statuses: ready_to_confirm, split_party_confirm and no_option_found.
+5. Clicking a row opens the booking on the same screen. Show flight_no, departure_datetime, open_seats_total, open_seats_adjacent_max, waiver_eligible, the model's reason and any agent_note.
+6. For a party of four whose best flight seats only three together, show split_party_confirm. Name the flight for the three, including the lead passenger, and the flight_no and departure_datetime for the fourth.
+7. For no_option_found, say plainly that no flight met the rules. Never show an empty panel or an endless spinner.
+8. On Confirm, recheck the seats, then save the decision, flights, who is on each and the time. Only then remove the booking from the list. If anything fails, keep it in the list and show the error. Never book a flight.
+
+Keep all keys on the server, never in the page. Test the list, all three statuses, Confirm and a failed save. Then tell me what you couldn't test.
+
+When you're done, hand back:
+
+1. The page and service code in this repo, with a list of every file you added or changed and one line on what each does.
+2. The exact commands to start the service and the page on my computer, and the local address to open.
+3. The environment variable names it needs, in .env.example, with no real values: SUPABASE_URL, SUPABASE_SECRET_KEY, OPENROUTER_API_KEY and OPENROUTER_MODEL.
+4. Three booking_ids to open, one for each status: ready_to_confirm, split_party_confirm and no_option_found. If the real data has no example of one, say so. Don't invent one.
+5. A checklist of every acceptance criterion, marked pass, fail or not tested, with how you checked it.
+6. A way to put a confirmed test booking back in the waiting list, so I can run the check again.
+7. A screenshot of the family of four's booking confirmed and labelled split_party_confirm.
+8. What you couldn't test, and anything you changed from the criteria or SPEC.md.
 ```

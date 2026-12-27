@@ -134,11 +134,14 @@ SEATED = replace(FAMILY, must_sit_together=True, children=2)
 THREE_BESIDE = fl("W", (19, 18, 20), (19, 20, 15), 7, adjacent=3)
 
 
-def test_three_beside_offers_later_flight_with_four_beside():
+def test_three_beside_puts_the_fourth_on_another_flight():
     later = fl("L", (21, 13, 25), (21, 15, 20), 4, adjacent=4)
-    r = suggest(SEATED, [THREE_BESIDE, later], ASKED, ask=broken)
-    assert shown(r["suggestion"]) == [("W", 4)]
-    assert "1 sits apart" in r["suggestion"]["flights"][0]["seating"]
+    next_day = fl("N", (20, 13, 25), (20, 15, 20), 1)
+    r = suggest(SEATED, [later, THREE_BESIDE, next_day], ASKED, ask=broken)
+    assert r["suggestion_status"] == "split_party_confirm"
+    assert shown(r["suggestion"]) == [("W", 3), ("N", 1)]
+    # The family may refuse, so the agent still sees both ways to stay on one flight.
+    assert shown(r["alternatives"]["soonest_on_one_flight"]) == [("W", 4)]
     assert shown(r["alternatives"]["all_side_by_side"]) == [("L", 4)]
 
 
@@ -147,7 +150,7 @@ def test_four_beside_wins_within_a_day():
     assert shown(suggest(SEATED, [THREE_BESIDE, soon], ASKED, ask=broken)["suggestion"]) == [("S", 4)]
 
 
-def test_must_sit_together_is_never_split_across_flights():
+def test_must_sit_together_is_not_split_when_no_flight_seats_three_together():
     r = suggest(SEATED, ALL, ASKED, ask=broken)
     assert shown(r["suggestion"]) == [("E", 4)] and shown(r["alternatives"]["best_split"]) == [("C", 3), ("D", 1)]
 
