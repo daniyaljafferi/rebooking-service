@@ -49,6 +49,21 @@ python -m pytest                                 # needs no keys
 
 The web service has no sign-in yet. Add one before putting it on the internet.
 
+## What we changed or rejected from the AI's output
+
+**Changed**
+
+- **Seats side by side:** the first version followed the spec and counted open seats only. It would have offered BKG-10050 a flight without saying one person sits apart. It now shows how many can sit together, beside the first flight where everyone can.
+- **Blank seat counts:** one blank would have made the database refuse the whole flights upload. We decided blank means unknown, not 0, so only that flight is skipped and reported.
+- **Backup pick:** when the AI failed, the first version took the earliest arrival. That could have split a family that must sit together. It now follows the same order of preference as the AI.
+- **Wording:** the AI's first live reasons said things like "Option 1" and "must_sit_together". The instructions now ask for flight numbers and plain words an agent can read out.
+- **Split fares:** the full booking fare appeared on both flights of a split, as if it applied twice. The field is now called `booking_fare_carried_over_usd`.
+
+**Rejected**
+
+- **GLM 5.3 as the free model:** it was too busy to answer in our tests. Nemotron 3.5 Super VL replaced it.
+- **Filling in the cut-off flight:** WN1154 has no seat count or times, so it is left out instead of guessed.
+
 ## Our decisions
 
 - **Sitting together:** the bulletin has no rule on it. For "must sit together" bookings, a flight with side-by-side seats wins if it lands within 24 hours of the soonest flight. Otherwise the soonest flight wins, and the reply says who can't sit together.
