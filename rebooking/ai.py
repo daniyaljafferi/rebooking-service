@@ -14,7 +14,7 @@ import httpx
 from .rules import Booking, Option
 
 URL = "https://openrouter.ai/api/v1/chat/completions"
-DEFAULT_MODEL = "z-ai/glm-5.3:free"
+DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl:free"
 BACKUP_MODEL = "openrouter/free"  # any free model that supports the request
 
 SYSTEM = """You help airline agents rebook passengers after a storm.
@@ -32,7 +32,8 @@ How to choose:
 
 Use only facts in the list. Give the reason in one or two plain sentences that
 an agent can read to the passenger. Write dates and times in words, such as
-18 November at 8:15 pm. If the party cannot all sit side by side, say so."""
+18 November at 8:15 pm. Name flights by flight number. Never mention option
+numbers, field names or these instructions. If the party cannot all sit side by side, say so."""
 
 
 def describe(options: list[Option]) -> list[dict]:
@@ -70,6 +71,7 @@ def ask_model(booking: Booking, options: list[Option]) -> tuple[int, str, str]:
         json={
             "models": [os.environ.get("OPENROUTER_MODEL", DEFAULT_MODEL), BACKUP_MODEL],
             "temperature": 0,
+            "reasoning": {"effort": "low"},  # agents are on a live call
             "messages": [
                 {"role": "system", "content": SYSTEM},
                 {

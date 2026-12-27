@@ -2,7 +2,7 @@
 
 Give it a cancelled Denver storm booking and it suggests one valid new flight. The agent confirms and books. It is built from [the spec](SPEC.md) with [this prompt](PROMPT.md).
 
-> **Status:** the rules run on the real lists, and all 23 tests pass. The live run with Supabase and the AI model is still to come, so the results below come from the rules alone.
+Both lists are loaded in Supabase: 140 bookings and 153 flights. The two results below are live runs with a free model, and the full replies are in [`examples/`](examples).
 
 ## A family of four when only three seats sit together
 
@@ -13,7 +13,11 @@ Booking BKG-10050 is a party of four from Denver to Phoenix. They can leave from
 | **Suggested** | WN1028 | 18 Nov, 6:20 PM | 18 Nov, 8:15 PM | 7 | 3 | All four on one flight, three together and one apart |
 | **Also shown** | WN1136 | 21 Nov, 1:25 PM | 21 Nov, 3:20 PM | 4 | 4 | The first flight where all four sit side by side |
 
-The service suggests WN1028 because sitting together means waiting almost three more days. The family chooses, and the agent confirms. The person sitting apart should be an adult. Either flight costs nothing extra, because the booking is covered by the waiver.
+The model's reason, word for word:
+
+> Book flight WN1028, departing 18 November at 6:20 pm and arriving 18 November at 8:15 pm. This is the soonest option that keeps your party together, but only three seats side by side are available, so the four of you cannot all sit side by side.
+
+WN1028 comes first because sitting together means waiting almost three more days. The family chooses, and the agent confirms. The person sitting apart should be an adult. Either flight costs nothing extra, because the booking is covered by the waiver.
 
 **When only three seats are left on the flight:** BKG-10030, a party of four from Denver to Orlando with two children, can be split. Three fly on WN1027 (18 November) and one on WN1052 (19 November). The last person lands on 19 November at 2:55 PM. The first flight with room for all four, WN1092, lands a day later, and the agent sees both.
 
@@ -54,6 +58,7 @@ The web service has no sign-in yet. Add one before putting it on the internet.
 
 ## Limits
 
+- Free models are slow and often busy. Single picks took 13 to 60 seconds in our test runs, and OpenRouter allows this account 50 free requests a day. A paid model would suit live calls better.
 - The flights file has 154 rows, but the last one (WN1154, Las Vegas to Denver) is cut off after the departure year. It is skipped, so 153 are used.
 - The data gives the largest block of seats side by side, not a seat map. With four seats and a block of two, it can't tell whether the other two are together.
 - Onward connections can't be checked, because those flights aren't in the file.

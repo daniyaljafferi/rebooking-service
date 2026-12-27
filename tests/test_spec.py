@@ -86,7 +86,7 @@ def test_7_date_window():
 @pytest.mark.parametrize("fare", [900.0, 100.0])  # tests 8 and 9
 def test_8_9_eligible_pays_and_gets_nothing(fare):
     t = fare_treatment(FAMILY, replace(E, open_fare_usd=fare), 4)
-    assert (t["fare_difference_due_usd"], t["refund_usd"], t["fare_carried_over_usd"]) == (0, 0, 612.0)
+    assert (t["fare_difference_due_usd"], t["refund_usd"], t["booking_fare_carried_over_usd"]) == (0, 0, 612.0)
 
 
 def test_10_11_not_eligible_uses_section_4():

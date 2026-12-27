@@ -155,7 +155,7 @@ def fare_treatment(booking: Booking, flight: Flight, travelers: int) -> dict:
             "fare_difference_due_usd": 0.0,
             "refund_usd": 0.0,
             "change_fee_usd": 0.0,
-            "fare_carried_over_usd": booking.fare_paid_usd,
+            "booking_fare_carried_over_usd": booking.fare_paid_usd,
             "clauses": ["3.1", "3.2", "3.3", "3.4"],
         }
     # fare_paid_usd covers the whole booking and the open fare is per person. Our reading [Q1, Q3].
