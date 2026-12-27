@@ -55,6 +55,7 @@ The web service has no sign-in yet. Add one before putting it on the internet.
 - **Splitting across flights:** suggested only when the last person lands at least 3 hours sooner, and never for "must sit together" bookings.
 - **"Land before 9pm":** treated as a limit. Other notes go to the agent to check.
 - **Fare difference:** `fare_paid_usd` is read as the price for the whole booking, and `base_fare_usd` as the price per person.
+- **Blank seat count:** means unknown, not 0. The upload skips that flight, says which one to check, and loads the rest. It also removes any older copy of the flight, so an old count is never offered. A row with any other needed value missing is skipped too.
 
 ## Limits
 

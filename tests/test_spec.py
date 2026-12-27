@@ -9,7 +9,8 @@ from rebooking.ai import describe
 from rebooking.rules import (
     Booking, Flight, fare_treatment, find_options, best_split, recheck, valid_flights,
 )
-from rebooking.load import read_rows
+from rebooking import store
+from rebooking.load import load
 from rebooking.store import children_in, land_before
 from rebooking.suggest import suggest
 
@@ -169,7 +170,14 @@ def test_notes_are_read():
     assert land_before("Land before 9pm local.") == 21
 
 
-def test_incomplete_rows_are_skipped_not_guessed(tmp_path):
+def test_incomplete_flights_are_skipped_and_the_rest_load(tmp_path, monkeypatch, capsys):
     path = tmp_path / "f.csv"
-    path.write_text("flight_no,seats\nA,1\nB\n")
-    assert read_rows(str(path)) == ([{"flight_no": "A", "seats": "1"}], ["B"])
+    path.write_text("flight_no,open_seats_total,agent_note\nA,0,\nB,,x\nC, ,x\nD\nE,2,x\n")
+    calls = []
+    monkeypatch.setattr(store, "request", lambda method, table, **kw: calls.append((method, kw)))
+    load(str(path), store.FLIGHTS, "flight_no")
+    sent = calls[0][1]["json"]
+    assert [(r["flight_no"], r["open_seats_total"]) for r in sent] == [("A", "0"), ("E", "2")]
+    # Older copies of the skipped flights are dropped, so an old count is never offered.
+    assert [kw["params"]["flight_no"] for m, kw in calls if m == "DELETE"] == ["eq.B", "eq.C", "eq.D"]
+    assert "check B: blank open_seats_total" in capsys.readouterr().out
